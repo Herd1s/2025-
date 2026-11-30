@@ -8,16 +8,16 @@ motor_t motor[num];
 
 /**
 ************************************************************************
-* @brief:      	dm4310_motor_init: DM4310µç»ú³õÊ¼»¯º¯Êı
+* @brief:      	dm4310_motor_init: DM4310ç”µæœºåˆå§‹åŒ–å‡½æ•°
 * @param:      	void
 * @retval:     	void
-* @details:    	³õÊ¼»¯1¸öDM4310ĞÍºÅµÄµç»ú£¬ÉèÖÃÄ¬ÈÏ²ÎÊıºÍ¿ØÖÆÄ£Ê½¡£
-*               ÉèÖÃID¡¢¿ØÖÆÄ£Ê½ºÍÃüÁîÄ£Ê½µÈĞÅÏ¢¡£
+* @details:    	åˆå§‹åŒ–1ä¸ªDM4310å‹å·çš„ç”µæœºï¼Œè®¾ç½®é»˜è®¤å‚æ•°å’Œæ§åˆ¶æ¨¡å¼ã€‚
+*               è®¾ç½®IDã€æ§åˆ¶æ¨¡å¼å’Œå‘½ä»¤æ¨¡å¼ç­‰ä¿¡æ¯ã€‚
 ************************************************************************
 **/
 void dm_motor_init(void)
 {
-	// ³õÊ¼»¯Motor1ºÍMotor2µÄµç»ú½á¹¹
+	// åˆå§‹åŒ–Motor1å’ŒMotor2çš„ç”µæœºç»“æ„
 	memset(&motor[Motor1], 0, sizeof(motor[Motor1]));
 	memset(&motor[Motor2], 0, sizeof(motor[Motor2]));
 //	memset(&motor[Motor3], 0, sizeof(motor[Motor3]));
@@ -25,191 +25,146 @@ void dm_motor_init(void)
 //	memset(&motor[Motor5], 0, sizeof(motor[Motor5]));
 //	memset(&motor[Motor6], 0, sizeof(motor[Motor6]));
 
-    // ÉèÖÃMotor1µÄµç»úĞÅÏ¢
+    // ä¸¤è½´å‡ä½¿ç”¨é€Ÿåº¦æ¨¡å¼ï¼Œä¸Šç”µæ—¶ç»™å®šé€Ÿåº¦ä¸ºé›¶ã€‚
+    // è®¾ç½® Motor1 çš„ç”µæœºä¿¡æ¯
     motor[Motor1].id = 0x01;
-    motor[Motor1].mst_id = 0x11;        // Êµ¼ÊÃ»ÓĞÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+    motor[Motor1].mst_id = 0x11;
     motor[Motor1].tmp.read_flag = 1;
-    motor[Motor1].ctrl.mode     = spd_mode;    // Ñ¡Ôñ MIT Ä£Ê½
-    motor[Motor1].ctrl.vel_set  = 0.0f;        // ÉèÖÃËÙ¶ÈÎª 1
-    motor[Motor1].ctrl.pos_set  = 0.0f;       // ÉèÖÃÎ»ÖÃÎª 3.14
+    motor[Motor1].ctrl.mode     = spd_mode;
+    motor[Motor1].ctrl.vel_set  = 0.0f;
+    motor[Motor1].ctrl.pos_set  = 0.0f;
     motor[Motor1].ctrl.tor_set  = 0.0f;
     motor[Motor1].ctrl.cur_set  = 0.0f;
     motor[Motor1].ctrl.kp_set   = 0.0f;        
     motor[Motor1].ctrl.kd_set   = 0.0f;
-    // DM4310µÄ PMAX VMAX TMAX
+    // DM4310çš„ PMAX VMAX TMAX
     motor[Motor1].tmp.PMAX      = 12.5f;
     motor[Motor1].tmp.VMAX      = 30.0f;
     motor[Motor1].tmp.TMAX      = 10.0f;
 	
     motor[Motor2].id = 0x02;
-    motor[Motor2].mst_id = 0x12;        // Êµ¼ÊÃ»ÓĞÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+    motor[Motor2].mst_id = 0x12;
     motor[Motor2].tmp.read_flag = 1;
-    motor[Motor2].ctrl.mode     = spd_mode;    // Ñ¡Ôñ MIT Ä£Ê½
-    motor[Motor2].ctrl.vel_set  = 0.0f;        // ÉèÖÃËÙ¶ÈÎª 1
-    motor[Motor2].ctrl.pos_set  = 0.0f;       // ÉèÖÃÎ»ÖÃÎª 3.14
+    motor[Motor2].ctrl.mode     = spd_mode;
+    motor[Motor2].ctrl.vel_set  = 0.0f;
+    motor[Motor2].ctrl.pos_set  = 0.0f;
     motor[Motor2].ctrl.tor_set  = 0.0f;
     motor[Motor2].ctrl.cur_set  = 0.0f;
     motor[Motor2].ctrl.kp_set   = 0.0f;        
     motor[Motor2].ctrl.kd_set   = 0.0f;
-    // DM4310µÄ PMAX VMAX TMAX
+    // DM4310çš„ PMAX VMAX TMAX
     motor[Motor2].tmp.PMAX      = 12.5f;
     motor[Motor2].tmp.VMAX      = 30.0f;
     motor[Motor2].tmp.TMAX      = 10.0f;
 	
 }
-/**
-************************************************************************
-* @brief:      	read_all_motor_data: ¶ÁÈ¡µç»úµÄËùÓĞ¼Ä´æÆ÷µÄÊı¾İĞÅÏ¢
-* @param:      	motor_t£ºµç»ú²ÎÊı½á¹¹Ìå
-* @retval:     	void
-* @details:    	Öğ´Î·¢ËÍ¶ÁÈ¡ÃüÁî
-************************************************************************
-**/
+/* read_flag ä» 1 å¼€å§‹ï¼Œ0 è¡¨ç¤ºå·²è¯»å®Œã€‚æ”¶å‘å…±ç”¨é¡ºåºè¡¨ï¼Œåªæ¥å—å½“å‰è¯·æ±‚çš„å›å¤ã€‚ */
+static const uint8_t register_order[] = {
+    RID_UV_VALUE, RID_KT_VALUE, RID_OT_VALUE, RID_OC_VALUE, RID_ACC,
+    RID_DEC, RID_MAX_SPD, RID_MST_ID, RID_ESC_ID, RID_TIMEOUT,
+    RID_CMODE, RID_DAMP, RID_INERTIA, RID_HW_VER, RID_SW_VER,
+    RID_SN, RID_NPP, RID_RS, RID_LS, RID_FLUX,
+    RID_GR, RID_PMAX, RID_VMAX, RID_TMAX, RID_I_BW,
+    RID_KP_ASR, RID_KI_ASR, RID_KP_APR, RID_KI_APR, RID_OV_VALUE,
+    RID_GREF, RID_DETA, RID_V_BW, RID_IQ_CL, RID_VL_CL,
+    RID_CAN_BR, RID_SUB_VER, RID_U_OFF, RID_V_OFF, RID_K1,
+    RID_K2, RID_M_OFF, RID_DIR, RID_P_M, RID_X_OUT,
+};
+
 void read_all_motor_data(motor_t *motor)
 {
-    switch (motor->tmp.read_flag)
-    {
-		case 1:  read_motor_data(motor->id, RID_UV_VALUE);  break; // UV_Value
-		case 2:  read_motor_data(motor->id, RID_KT_VALUE);  break; // KT_Value
-		case 3:  read_motor_data(motor->id, RID_OT_VALUE);  break; // OT_Value
-		case 4:  read_motor_data(motor->id, RID_OC_VALUE);  break; // OC_Value
-		case 5:  read_motor_data(motor->id, RID_ACC);       break; // ACC
-		case 6:  read_motor_data(motor->id, RID_DEC);       break; // DEC
-		case 7:  read_motor_data(motor->id, RID_MAX_SPD);   break; // MAX_SPD
-		case 8:  read_motor_data(motor->id, RID_MST_ID);    break; // MST_ID 
-		case 9:  read_motor_data(motor->id, RID_ESC_ID);    break; // ESC_ID
-		case 10: read_motor_data(motor->id, RID_TIMEOUT);   break; // TIMEOUT 
-		case 11: read_motor_data(motor->id, RID_CMODE);     break; // CTRL_MODE 
-		case 12: read_motor_data(motor->id, RID_DAMP);      break; // Damp 
-		case 13: read_motor_data(motor->id, RID_INERTIA);   break; // Inertia
-		case 14: read_motor_data(motor->id, RID_HW_VER);    break; // Rsv1 
-		case 15: read_motor_data(motor->id, RID_SW_VER);    break; // sw_ver 
-		case 16: read_motor_data(motor->id, RID_SN);        break; // Rsv2 
-		case 17: read_motor_data(motor->id, RID_NPP);       break; // NPP 
-		case 18: read_motor_data(motor->id, RID_RS);        break; // Rs 
-		case 19: read_motor_data(motor->id, RID_LS);        break; // Ls 
-		case 20: read_motor_data(motor->id, RID_FLUX);      break; // Flux 
-		case 21: read_motor_data(motor->id, RID_GR);        break; // Gr 
-		case 22: read_motor_data(motor->id, RID_PMAX);      break; // PMAX 
-		case 23: read_motor_data(motor->id, RID_VMAX);      break; // VMAX 
-		case 24: read_motor_data(motor->id, RID_TMAX);      break; // TMAX 
-		case 25: read_motor_data(motor->id, RID_I_BW);      break; // I_BW 
-		case 26: read_motor_data(motor->id, RID_KP_ASR);    break; // KP_ASR 
-		case 27: read_motor_data(motor->id, RID_KI_ASR);    break; // KI_ASR 
-		case 28: read_motor_data(motor->id, RID_KP_APR);    break; // KP_APR 
-		case 29: read_motor_data(motor->id, RID_KI_APR);    break; // KI_APR 
-		case 30: read_motor_data(motor->id, RID_OV_VALUE);  break; // OV_Value 
-		case 31: read_motor_data(motor->id, RID_GREF);      break; // GREF 
-		case 32: read_motor_data(motor->id, RID_DETA);      break; // Deta 
-		case 33: read_motor_data(motor->id, RID_V_BW);      break; // V_BW 
-		case 34: read_motor_data(motor->id, RID_IQ_CL);     break; // IQ_c1 
-		case 35: read_motor_data(motor->id, RID_VL_CL);     break; // VL_c1 
-		case 36: read_motor_data(motor->id, RID_CAN_BR);    break; // can_br 
-		case 37: read_motor_data(motor->id, RID_SUB_VER);   break; // sub_ver 
-		case 38: read_motor_data(motor->id, RID_U_OFF);     break; // u_off 
-		case 39: read_motor_data(motor->id, RID_V_OFF);     break; // v_off 
-		case 40: read_motor_data(motor->id, RID_K1);        break; // k1 
-		case 41: read_motor_data(motor->id, RID_K2);        break; // k2 
-		case 42: read_motor_data(motor->id, RID_M_OFF);     break; // m_off 
-		case 43: read_motor_data(motor->id, RID_DIR);       break; // dir 
-		case 44: read_motor_data(motor->id, RID_P_M);       break; // pm 
-		case 45: read_motor_data(motor->id, RID_X_OUT);     break; // xout 
+    uint8_t step = motor->tmp.read_flag;
+    if (step > 0 && step <= sizeof(register_order)) {
+        read_motor_data(motor->id, register_order[step - 1]);
     }
 }
-/**
-************************************************************************
-* @brief:      	receive_motor_data: ½ÓÊÕµç»ú·µ»ØµÄÊı¾İĞÅÏ¢
-* @param:      	motor_t£ºµç»ú²ÎÊı½á¹¹Ìå
-* @param:      	data£º½ÓÊÕµÄÊı¾İ
-* @retval:     	void
-* @details:    	Öğ´Î½ÓÊÕµç»ú»Ø´«µÄ²ÎÊıĞÅÏ¢
-************************************************************************
-**/
+
 void receive_motor_data(motor_t *motor, uint8_t *data)
 {
-	if(motor->tmp.read_flag == 0)
-		return ;
-	
-	float_type_u y;
-	
-	if(data[2] == 0x33)
-	{
-		uint16_t rid_value = data[3];
-		y.b_val[0] = data[4];
-		y.b_val[1] = data[5];
-		y.b_val[2] = data[6];
-		y.b_val[3] = data[7];
-		
-		switch (rid_value) 
-		{
-			case RID_UV_VALUE: motor->tmp.UV_Value = y.f_val; motor->tmp.read_flag =  2; break;
-			case RID_KT_VALUE: motor->tmp.KT_Value = y.f_val; motor->tmp.read_flag =  3; break;
-			case RID_OT_VALUE: motor->tmp.OT_Value = y.f_val; motor->tmp.read_flag =  4; break;
-			case RID_OC_VALUE: motor->tmp.OC_Value = y.f_val; motor->tmp.read_flag =  5; break;
-			case RID_ACC:      motor->tmp.ACC      = y.f_val; motor->tmp.read_flag =  6; break;
-			case RID_DEC:      motor->tmp.DEC      = y.f_val; motor->tmp.read_flag =  7; break;
-			case RID_MAX_SPD:  motor->tmp.MAX_SPD  = y.f_val; motor->tmp.read_flag =  8; break;
-			case RID_MST_ID:   motor->tmp.MST_ID   = y.u_val; motor->tmp.read_flag =  9; break;
-			case RID_ESC_ID:   motor->tmp.ESC_ID   = y.u_val; motor->tmp.read_flag = 10; break;
-			case RID_TIMEOUT:  motor->tmp.TIMEOUT  = y.u_val; motor->tmp.read_flag = 11; break;
-			case RID_CMODE:    motor->tmp.cmode    = y.u_val; motor->tmp.read_flag = 12; break;
-			case RID_DAMP:     motor->tmp.Damp     = y.f_val; motor->tmp.read_flag = 13; break;
-			case RID_INERTIA:  motor->tmp.Inertia  = y.f_val; motor->tmp.read_flag = 14; break;
-			case RID_HW_VER:   motor->tmp.hw_ver   = y.u_val; motor->tmp.read_flag = 15; break;
-			case RID_SW_VER:   motor->tmp.sw_ver   = y.u_val; motor->tmp.read_flag = 16; break;
-			case RID_SN:       motor->tmp.SN       = y.u_val; motor->tmp.read_flag = 17; break;
-			case RID_NPP:      motor->tmp.NPP      = y.u_val; motor->tmp.read_flag = 18; break;
-			case RID_RS:       motor->tmp.Rs       = y.f_val; motor->tmp.read_flag = 19; break;
-			case RID_LS:       motor->tmp.Ls       = y.f_val; motor->tmp.read_flag = 20; break;
-			case RID_FLUX:     motor->tmp.Flux     = y.f_val; motor->tmp.read_flag = 21; break;
-			case RID_GR:       motor->tmp.Gr       = y.f_val; motor->tmp.read_flag = 22; break;
-			case RID_PMAX:     motor->tmp.PMAX     = y.f_val; motor->tmp.read_flag = 23; break;
-			case RID_VMAX:     motor->tmp.VMAX     = y.f_val; motor->tmp.read_flag = 24; break;
-			case RID_TMAX:     motor->tmp.TMAX     = y.f_val; motor->tmp.read_flag = 25; break;
-			case RID_I_BW:     motor->tmp.I_BW     = y.f_val; motor->tmp.read_flag = 26; break;
-			case RID_KP_ASR:   motor->tmp.KP_ASR   = y.f_val; motor->tmp.read_flag = 27; break;
-			case RID_KI_ASR:   motor->tmp.KI_ASR   = y.f_val; motor->tmp.read_flag = 28; break;
-			case RID_KP_APR:   motor->tmp.KP_APR   = y.f_val; motor->tmp.read_flag = 29; break;
-			case RID_KI_APR:   motor->tmp.KI_APR   = y.f_val; motor->tmp.read_flag = 30; break;
-			case RID_OV_VALUE: motor->tmp.OV_Value = y.f_val; motor->tmp.read_flag = 31; break;
-			case RID_GREF:     motor->tmp.GREF     = y.f_val; motor->tmp.read_flag = 32; break;
-			case RID_DETA:     motor->tmp.Deta     = y.f_val; motor->tmp.read_flag = 33; break;
-			case RID_V_BW:     motor->tmp.V_BW     = y.f_val; motor->tmp.read_flag = 34; break;
-			case RID_IQ_CL:    motor->tmp.IQ_cl    = y.f_val; motor->tmp.read_flag = 35; break;
-			case RID_VL_CL:    motor->tmp.VL_cl    = y.f_val; motor->tmp.read_flag = 36; break;
-			case RID_CAN_BR:   motor->tmp.can_br   = y.u_val; motor->tmp.read_flag = 37; break;
-			case RID_SUB_VER:  motor->tmp.sub_ver  = y.u_val; motor->tmp.read_flag = 38; break;
-			case RID_U_OFF:    motor->tmp.u_off    = y.f_val; motor->tmp.read_flag = 39; break;
-			case RID_V_OFF:    motor->tmp.v_off    = y.f_val; motor->tmp.read_flag = 40; break;
-			case RID_K1:       motor->tmp.k1       = y.f_val; motor->tmp.read_flag = 41; break;
-			case RID_K2:       motor->tmp.k2       = y.f_val; motor->tmp.read_flag = 42; break;
-			case RID_M_OFF:    motor->tmp.m_off    = y.f_val; motor->tmp.read_flag = 43; break;
-			case RID_DIR:      motor->tmp.dir      = y.f_val; motor->tmp.read_flag = 44; break;
-			case RID_P_M:      motor->tmp.p_m      = y.f_val; motor->tmp.read_flag = 45; break;
-			case RID_X_OUT:    motor->tmp.x_out    = y.f_val; motor->tmp.read_flag = 0 ; break;
-		}
-	}
+    uint8_t step = motor->tmp.read_flag;
+    if (step == 0 || step > sizeof(register_order) || data[2] != 0x33 ||
+        data[3] != register_order[step - 1]) {
+        return;
+    }
+    /* ç”µæœºä»¥å°ç«¯å­—èŠ‚åºå›ä¼ ä¸€ä¸ª 32 ä½å‚æ•°ï¼Œå„å¯„å­˜å™¨çš„æ•°å€¼ç±»å‹ç”±åè®®å†³å®šã€‚ */
+    float_type_u value;
+    memcpy(value.b_val, &data[4], sizeof(value.b_val));
+    switch (data[3]) {
+        case RID_UV_VALUE: motor->tmp.UV_Value = value.f_val; break;
+        case RID_KT_VALUE: motor->tmp.KT_Value = value.f_val; break;
+        case RID_OT_VALUE: motor->tmp.OT_Value = value.f_val; break;
+        case RID_OC_VALUE: motor->tmp.OC_Value = value.f_val; break;
+        case RID_ACC: motor->tmp.ACC = value.f_val; break;
+        case RID_DEC: motor->tmp.DEC = value.f_val; break;
+        case RID_MAX_SPD: motor->tmp.MAX_SPD = value.f_val; break;
+        case RID_MST_ID: motor->tmp.MST_ID = value.u_val; break;
+        case RID_ESC_ID: motor->tmp.ESC_ID = value.u_val; break;
+        case RID_TIMEOUT: motor->tmp.TIMEOUT = value.u_val; break;
+        case RID_CMODE: motor->tmp.cmode = value.u_val; break;
+        case RID_DAMP: motor->tmp.Damp = value.f_val; break;
+        case RID_INERTIA: motor->tmp.Inertia = value.f_val; break;
+        case RID_HW_VER: motor->tmp.hw_ver = value.u_val; break;
+        case RID_SW_VER: motor->tmp.sw_ver = value.u_val; break;
+        case RID_SN: motor->tmp.SN = value.u_val; break;
+        case RID_NPP: motor->tmp.NPP = value.u_val; break;
+        case RID_RS: motor->tmp.Rs = value.f_val; break;
+        case RID_LS: motor->tmp.Ls = value.f_val; break;
+        case RID_FLUX: motor->tmp.Flux = value.f_val; break;
+        case RID_GR: motor->tmp.Gr = value.f_val; break;
+        case RID_PMAX: motor->tmp.PMAX = value.f_val; break;
+        case RID_VMAX: motor->tmp.VMAX = value.f_val; break;
+        case RID_TMAX: motor->tmp.TMAX = value.f_val; break;
+        case RID_I_BW: motor->tmp.I_BW = value.f_val; break;
+        case RID_KP_ASR: motor->tmp.KP_ASR = value.f_val; break;
+        case RID_KI_ASR: motor->tmp.KI_ASR = value.f_val; break;
+        case RID_KP_APR: motor->tmp.KP_APR = value.f_val; break;
+        case RID_KI_APR: motor->tmp.KI_APR = value.f_val; break;
+        case RID_OV_VALUE: motor->tmp.OV_Value = value.f_val; break;
+        case RID_GREF: motor->tmp.GREF = value.f_val; break;
+        case RID_DETA: motor->tmp.Deta = value.f_val; break;
+        case RID_V_BW: motor->tmp.V_BW = value.f_val; break;
+        case RID_IQ_CL: motor->tmp.IQ_cl = value.f_val; break;
+        case RID_VL_CL: motor->tmp.VL_cl = value.f_val; break;
+        case RID_CAN_BR: motor->tmp.can_br = value.u_val; break;
+        case RID_SUB_VER: motor->tmp.sub_ver = value.u_val; break;
+        case RID_U_OFF: motor->tmp.u_off = value.f_val; break;
+        case RID_V_OFF: motor->tmp.v_off = value.f_val; break;
+        case RID_K1: motor->tmp.k1 = value.f_val; break;
+        case RID_K2: motor->tmp.k2 = value.f_val; break;
+        case RID_M_OFF: motor->tmp.m_off = value.f_val; break;
+        case RID_DIR: motor->tmp.dir = value.f_val; break;
+        case RID_P_M: motor->tmp.p_m = value.f_val; break;
+        case RID_X_OUT: motor->tmp.x_out = value.f_val; break;
+    }
+    motor->tmp.read_flag = step == sizeof(register_order) ? 0 : step + 1;
 }
 
-/**
-************************************************************************
-* @brief:      	fdcan1_rx_callback: CAN1½ÓÊÕ»Øµ÷º¯Êı
-* @param:      	void
-* @retval:     	void
-* @details:    	´¦ÀíCAN1½ÓÊÕÖĞ¶Ï»Øµ÷£¬¸ù¾İ½ÓÊÕµ½µÄIDºÍÊı¾İ£¬Ö´ĞĞÏàÓ¦µÄ´¦Àí¡£
-*               µ±½ÓÊÕµ½IDÎª0Ê±£¬µ÷ÓÃdm4310_fbdataº¯Êı¸üĞÂMotorµÄ·´À¡Êı¾İ¡£
-************************************************************************
-**/
+/* åŒä¸€ä¸ªåé¦ˆ ID æ‰¿è½½ç”µæœºå‚æ•°å’Œè¿åŠ¨çŠ¶æ€ã€‚å¯„å­˜å™¨å›å¤ä¸èƒ½ä½œä¸ºè§’åº¦é™ä½çš„ä¾æ®ã€‚ */
 void fdcan1_rx_callback(void)
 {
-	uint16_t rec_id;
-	uint8_t rx_data[8] = {0};
-	fdcanx_receive(&hfdcan1, &rec_id, rx_data);
-	switch (rec_id)
-	{
- 		case 0x11: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
-		case 0x12: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
-	}
+    uint16_t rec_id;
+    uint8_t data[64];  // HAL æ ¹æ® DLC å¤åˆ¶æ•°æ®ï¼Œå…ˆæ¥æ”¶å†éªŒè¯ç”µæœºåè®®çš„ 8 å­—èŠ‚é•¿åº¦
+    if (fdcanx_receive(&hfdcan1, &rec_id, data) != 8) {
+        return;
+    }
+
+    motor_t *axis;
+    if (rec_id == motor[Motor1].mst_id) {
+        axis = &motor[Motor1];
+    } else if (rec_id == motor[Motor2].mst_id) {
+        axis = &motor[Motor2];
+    } else {
+        return;
+    }
+    if (data[0] == (uint8_t)axis->id && data[1] == (uint8_t)(axis->id >> 8)
+        && (data[2] == 0x33 || data[2] == 0x55 || data[2] == 0xAA)) {
+        receive_motor_data(axis, data);
+        return;
+    }
+    if (axis->tmp.read_flag != 0 || (data[0] & 0x0F) != axis->id) {
+        return;
+    }
+    dm_motor_fbdata(axis, data);
+    axis->para.received_tick = HAL_GetTick();
+    axis->para.feedback_valid = 1;
 }
-
-

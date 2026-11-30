@@ -9,28 +9,28 @@ extern float Fuzzy_D(float E,float EC);
 
 
 typedef struct {
-	float Kp;  // ±ÈÀıÏµÊı
-	float Ki;  // Î¢·ÖÏµÊı
-	float Kd;  // »ı·ÖÏµÊı
+	float Kp;  // æ¯”ä¾‹ç³»æ•°
+	float Ki;  // ç§¯åˆ†ç³»æ•°
+	float Kd;  // å¾®åˆ†ç³»æ•°
 
-	float previousError;  // ÉÏÒ»´ÎÎó²î
-	float I_Out;  // »ı·ÖÏîÀÛ¼ÓÖµ
-	float OutputMin;  // Êä³öÏÂÏŞ
-	float OutputMax;  // Êä³öÉÏÏŞ
+	float previousError;  // ä¸Šä¸€æ¬¡è¯¯å·®
+	float I_Out;  // ç§¯åˆ†é¡¹ç´¯åŠ å€¼
+	float OutputMin;  // è¾“å‡ºä¸‹é™
+	float OutputMax;  // è¾“å‡ºä¸Šé™
 	
-	float Output;  // Êä³öÖµ
+	float Output;  // è¾“å‡ºå€¼
 } Pid_TypeDef;
 
 typedef struct {
-	float Kp;  // ±ÈÀıÏµÊı
-	float Ki;  // Î¢·ÖÏµÊı
-	float Kd;  // »ı·ÖÏµÊı
+	float Kp;  // æ¯”ä¾‹ç³»æ•°
+	float Ki;  // ç§¯åˆ†ç³»æ•°
+	float Kd;  // å¾®åˆ†ç³»æ•°
 
-	float Error;  // ±¾´ÎÎó²î
-	float Error_Last;  // ÉÏ´ÎÎó²î
-	float Error_Pre;  // ÉÏÉÏ´ÎÎó²î
+	float Error;  // æœ¬æ¬¡è¯¯å·®
+	float Error_Last;  // ä¸Šæ¬¡è¯¯å·®
+	float Error_Pre;  // ä¸Šä¸Šæ¬¡è¯¯å·®
 
-	float Out_Put_Min;  // ÏŞ·ù
+	float Out_Put_Min;  // é™å¹…
 	float Out_Put_Max;
 	
 	float Output;
@@ -40,6 +40,7 @@ extern Pid_TypeDef x_pid;  // x
 extern Pid_TypeDef y_pid;  // y
 
 void ALL_PID_Init(void);
+void PID_Reset(Pid_TypeDef *PID);
 void PID_Init(Pid_TypeDef *PID, float Kp, float Ki, float Kd, float OutputMax, float OutputMin);
 float Get_PID_Value(Pid_TypeDef *PID, float error);
 void Incremental_PID_Init(Incremental_PID_TypeDef *PID, float Kp, float Ki, float Kd, float Out_Put_Max, float Out_Put_Min);

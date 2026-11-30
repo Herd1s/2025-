@@ -1,94 +1,96 @@
 #include "usb_serial.h"
+#include "main.h"
+#include <string.h>
 
-static Serial_ST serial;
+/* 最长有效载荷是 "-32768,-32768"。缓冲区按长度解析，不需要字符串结束符。 */
+static char payload[sizeof("-32768,-32768") - 1];
+static uint8_t used;
+static uint8_t collecting;
+static volatile Coord_ST pending_frame;
+static volatile uint8_t has_pending_frame;
 Coord_ST coord;
 
-// 内部处理单字节（保持原有状态机逻辑）
-static void usb_process_byte(uint8_t rx_data)
+static void publish(int16_t x, int16_t y, uint8_t valid)
 {
-    if(serial.rx_state == 0) {
-        if(rx_data == (uint8_t)'(' && serial.rx_flag == 0) {
-            serial.rx_state = 1;
-            serial.idx_x = 0;
-            serial.idx_y = 0;
-            serial.x_negative = 0;
-            serial.y_negative = 0;
-            memset(serial.data_x, 0, sizeof(serial.data_x));
-            memset(serial.data_y, 0, sizeof(serial.data_y));
+    Coord_ST frame = {x, y, HAL_GetTick(), valid};
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    pending_frame = frame;
+    has_pending_frame = 1;
+    __set_PRIMASK(mask);
+}
+
+static int read_coordinate(const char **cursor, const char *end, int16_t *out)
+{
+    const char *p = *cursor;
+    int negative = p < end && *p == '-';
+    if (p < end && (*p == '-' || *p == '+')) {
+        ++p;
+    }
+    if (p == end || *p < '0' || *p > '9') {
+        return 0;
+    }
+    int32_t value = 0;
+    do {
+        value = value * 10 + (*p++ - '0');
+        if (value > (negative ? 32768 : 32767)) {
+            return 0;
         }
-    } else if(serial.rx_state == 1) {
-        if(rx_data == (uint8_t)',') {
-            serial.rx_state = 2;
-        } else {
-            if(rx_data == 0x2D) { // '-'
-                serial.x_negative = 1;
-            } else if(rx_data >= '0' && rx_data <= '9') {
-                serial.data_x[serial.idx_x ++] = rx_data - 48;
+    } while (p < end && *p >= '0' && *p <= '9');
+    *cursor = p;
+    *out = (int16_t)(negative ? -value : value);
+    return 1;
+}
+
+static void finish_frame(void)
+{
+    const char *p = payload;
+    const char *end = payload + used;
+    int16_t x, y;
+    if (used == 4 && memcmp(payload, "STOP", 4) == 0) {
+        publish(0, 0, 0);
+    } else if (read_coordinate(&p, end, &x) && p < end && *p++ == ',' &&
+               read_coordinate(&p, end, &y) && p == end) {
+        publish(x, y, 1);
+    }
+    /* 畸形帧不刷新时间戳。连续收到无效数据时控制板仍会超时停机。 */
+}
+
+void USB_DataReceived(const uint8_t *buf, uint32_t len)
+{
+    for (uint32_t i = 0; i < len; ++i) {
+        char byte = (char)buf[i];
+        if (byte == '(') {
+            collecting = 1;
+            used = 0;
+        } else if (collecting) {
+            if (byte == ')') {
+                finish_frame();
+                collecting = 0;
+            } else if (used < sizeof(payload)) {
+                payload[used++] = byte;
+            } else {
+                collecting = 0;  /* 丢弃超长帧；下一个左括号即可重新同步 */
             }
         }
-    } else if(serial.rx_state == 2) {
-        if(rx_data == (uint8_t)')') {
-            serial.rx_state = 0;
-            serial.rx_flag = 1;
-        } else {
-            if(rx_data == 0x2D) { // '-'
-                serial.y_negative = 1;
-            } else if(rx_data >= '0' && rx_data <= '9') {
-                serial.data_y[serial.idx_y ++] = rx_data - 48;
-            }
-        }
-    } else {
-        serial.rx_state = 0;
-        memset(serial.data_x, 0, sizeof(serial.data_x));
-        memset(serial.data_y, 0, sizeof(serial.data_y));
     }
 }
 
-// 由 USB 接收回调调用，buf 中包含接收到的数据（可以是多字节）
-void USB_DataReceived(uint8_t *buf, uint32_t len)
+void USB_ResetReceiver(void)
 {
-    for(uint32_t i = 0; i < len; ++i) {
-        usb_process_byte(buf[i]);
-    }
+    collecting = 0;
+    used = 0;
+    publish(0, 0, 0);
 }
 
-// 保持和原来一致的解析逻辑（被定时器调用）
 void Serial_Logic(void)
 {
-    if(serial.rx_flag) {
-        if(serial.idx_x >= 3) {
-            coord.x = serial.data_x[0] * 100 + serial.data_x[1] * 10 + serial.data_x[2];
-        } else if(serial.idx_x >= 2) {
-            coord.x = serial.data_x[0] * 10 + serial.data_x[1];
-        } else if(serial.idx_x >= 1) {
-            coord.x = serial.data_x[0];
-        } else {
-            coord.x = 0;
-        }
-
-        if(serial.idx_y >= 3) {
-            coord.y = serial.data_y[0] * 100 + serial.data_y[1] * 10 + serial.data_y[2];
-        } else if(serial.idx_y >= 2) {
-            coord.y = serial.data_y[0] * 10 + serial.data_y[1];
-        } else if(serial.idx_y >= 1) {
-            coord.y = serial.data_y[0];
-        } else {
-            coord.y = 0;
-        }
-        
-        if(serial.x_negative == 1) {
-            coord.x = -coord.x;
-        }
-        if(serial.y_negative == 1) {
-            coord.y = -coord.y;
-        }
-        serial.y_negative = 0;
-        serial.x_negative = 0;
-        
-        serial.rx_flag = 0;
-        serial.idx_x = 0;
-        serial.idx_y = 0;
-        memset(serial.data_x, 0, sizeof(serial.data_x));
-        memset(serial.data_y, 0, sizeof(serial.data_y));
+    /* 临界区只复制一帧。没有新帧就保留定时器的超时状态。 */
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    if (has_pending_frame) {
+        coord = pending_frame;
+        has_pending_frame = 0;
     }
+    __set_PRIMASK(mask);
 }

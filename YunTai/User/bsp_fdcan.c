@@ -9,20 +9,14 @@
 **/
 void bsp_can_init(void)
 {
-	
-	can_filter_init();
-	HAL_FDCAN_Start(&hfdcan1);                               //开启FDCAN
-//	HAL_FDCAN_Start(&hfdcan2);
-//	HAL_FDCAN_Start(&hfdcan3);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_WATERMARK, 0);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO1_WATERMARK, 0);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_BUFFER_NEW_MESSAGE, 0);
-	HAL_FDCAN_ActivateNotification(&hfdcan1,
-                                       0 | FDCAN_IT_RX_FIFO0_WATERMARK | FDCAN_IT_RX_FIFO0_WATERMARK
-                                           | FDCAN_IT_TX_COMPLETE | FDCAN_IT_TX_FIFO_EMPTY | FDCAN_IT_BUS_OFF
-                                           | FDCAN_IT_ARB_PROTOCOL_ERROR | FDCAN_IT_DATA_PROTOCOL_ERROR
-                                           | FDCAN_IT_ERROR_PASSIVE | FDCAN_IT_ERROR_WARNING,
-                                       0x00000F00);
+    can_filter_init();
+    if (HAL_FDCAN_Start(&hfdcan1) != HAL_OK ||
+        HAL_FDCAN_ActivateNotification(&hfdcan1,
+            FDCAN_IT_RX_FIFO0_NEW_MESSAGE | FDCAN_IT_TX_COMPLETE | FDCAN_IT_TX_FIFO_EMPTY |
+            FDCAN_IT_BUS_OFF | FDCAN_IT_ARB_PROTOCOL_ERROR | FDCAN_IT_DATA_PROTOCOL_ERROR |
+            FDCAN_IT_ERROR_PASSIVE | FDCAN_IT_ERROR_WARNING, 0x00000F00) != HAL_OK) {
+        Error_Handler();
+    }
 }
 /**
 ************************************************************************
@@ -46,7 +40,6 @@ void can_filter_init(void)
 	HAL_FDCAN_ConfigFilter(&hfdcan1,&fdcan_filter); 		 				  //接收ID2
 	//拒绝接收匹配不成功的标准ID和扩展ID,不接受远程帧
 	HAL_FDCAN_ConfigGlobalFilter(&hfdcan1,FDCAN_REJECT,FDCAN_REJECT,FDCAN_REJECT_REMOTE,FDCAN_REJECT_REMOTE);
-	HAL_FDCAN_ConfigFifoWatermark(&hfdcan1, FDCAN_CFG_RX_FIFO0, 1);
 //	HAL_FDCAN_ConfigFifoWatermark(&hfdcan1, FDCAN_CFG_RX_FIFO1, 1);
 //	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_TX_COMPLETE, FDCAN_TX_BUFFER0);
 }
@@ -117,6 +110,11 @@ void bsp_fdcan_set_baud(hcan_t *hfdcan, uint8_t mode, uint8_t baud)
 uint8_t fdcanx_send_data(hcan_t *hfdcan, uint16_t id, uint8_t *data, uint32_t len)
 {	
     FDCAN_TxHeaderTypeDef pTxHeader;
+    /* HAL 以 32 位字记录每个发送槽的尺寸，其中两个字用于帧头。 */
+    if (len > (hfdcan->Init.TxElmtSize - 2U) * 4U ||
+        (hfdcan->Init.FrameFormat == FDCAN_FRAME_CLASSIC && len > 8U)) {
+        return 1;
+    }
     pTxHeader.Identifier=id;
     pTxHeader.IdType=FDCAN_STANDARD_ID;
     pTxHeader.TxFrameType=FDCAN_DATA_FRAME;
@@ -137,10 +135,12 @@ uint8_t fdcanx_send_data(hcan_t *hfdcan, uint16_t id, uint8_t *data, uint32_t le
 		pTxHeader.DataLength = FDCAN_DLC_BYTES_48;
 	else if(len==64)
 		pTxHeader.DataLength = FDCAN_DLC_BYTES_64;
+	else
+		return 1;
 	
     pTxHeader.ErrorStateIndicator=FDCAN_ESI_ACTIVE;
-    pTxHeader.BitRateSwitch=FDCAN_BRS_ON;
-    pTxHeader.FDFormat=FDCAN_FD_CAN;
+    pTxHeader.BitRateSwitch = hfdcan->Init.FrameFormat == FDCAN_FRAME_FD_BRS ? FDCAN_BRS_ON : FDCAN_BRS_OFF;
+    pTxHeader.FDFormat = hfdcan->Init.FrameFormat == FDCAN_FRAME_CLASSIC ? FDCAN_CLASSIC_CAN : FDCAN_FD_CAN;
     pTxHeader.TxEventFifoControl=FDCAN_NO_TX_EVENTS;
     pTxHeader.MessageMarker=0;
  
@@ -160,7 +160,7 @@ uint8_t fdcanx_send_data(hcan_t *hfdcan, uint16_t id, uint8_t *data, uint32_t le
 uint8_t fdcanx_receive(hcan_t *hfdcan, uint16_t *rec_id, uint8_t *buf)
 {	
 	FDCAN_RxHeaderTypeDef pRxHeader;
-	uint8_t len;
+	uint8_t len = 0;
 	
 	if(HAL_FDCAN_GetRxMessage(hfdcan,FDCAN_RX_FIFO0, &pRxHeader, buf)==HAL_OK)
 	{
@@ -196,9 +196,13 @@ __weak void fdcan1_rx_callback(void)
 
 void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 {
-    if (hfdcan == &hfdcan1)
-    {
-			fdcan1_rx_callback();
+    if (hfdcan == &hfdcan1 && (RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE)) {
+        /* 两台电机可能在同一次中断前先后回包。处理进入回调时已排队的帧。 */
+        uint32_t count = HAL_FDCAN_GetRxFifoFillLevel(hfdcan, FDCAN_RX_FIFO0);
+        while (count > 0U) {
+            fdcan1_rx_callback();
+            --count;
+        }
     }
 }
 

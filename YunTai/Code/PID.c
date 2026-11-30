@@ -6,7 +6,7 @@ Pid_TypeDef y_pid;  // y
 
 //float x_kp=0.012,x_ki=0.0,x_kd=0.0;
 
-float x_kp=0.008,x_ki=0.0,x_kd=0.0;  //µÚ¶þÎÊ
+float x_kp=0.008,x_ki=0.0,x_kd=0.0;  //ç¬¬äºŒé—®
 
 float y_kp=0.008 ,y_ki,y_kd;
 
@@ -14,23 +14,23 @@ float err,err_last,kp_m=0.012,kd_m=1;
 float E=0.0,EC=0.0;
 
 
-/*Ä£ºýPID¿ÉÒÔ¿Ë·þÆÕÍ¨PIDÎÞ·¨¼°Ê±µ÷Õû²ÎÊýµÄÈ±µã*/
+/*æ¨¡ç³ŠPIDå¯ä»¥å…‹æœæ™®é€šPIDæ— æ³•åŠæ—¶è°ƒæ•´å‚æ•°çš„ç¼ºç‚¹*/
 float Fuzzy_P(float E,float EC)
 {
-    /*ÊäÈëÁ¿PÓïÑÔÖµÌØÕ÷µã*/
+    /*è¾“å…¥é‡Pè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
 //    float EFF[7]={-45,-25,-15,0,15,25,45};
-//    /*ÊäÈëÁ¿DÓïÑÔÖµÌØÕ÷µã*/
+//    /*è¾“å…¥é‡Dè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
 //    float DFF[7]={-22.5,-12.5,-7.5,0,7.5,12.5,22.5};
 
-    /*ÊäÈëÁ¿PÓïÑÔÖµÌØÕ÷µã*/
+    /*è¾“å…¥é‡Pè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
     float EFF[7]={-100,-66.7,-33.3,0,33.3,66.7,100};
-    /*ÊäÈëÁ¿DÓïÑÔÖµÌØÕ÷µã*/
+    /*è¾“å…¥é‡Dè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
     float DFF[7]={-50,-33.33,-16.6,0,16.6,33.33,50};
 //	float EFF[7] = {-70, -46.67, -23.33, 0, 23.33, 46.67, 70};
 //float DFF[7] = {-35, -23.33, -11.67, 0, 11.67, 23.33, 35};
 //	float EFF[7] = {-40, -30, -13.33, 0, 13.33, 30, 40};
 //	float DFF[7] = {-20, -15, -6.67, 0, 6.67, 15, 20};
-    /*Êä³öÁ¿UÓïÑÔÖµÌØÕ÷µã(¸ù¾ÝÈüµÀÀàÐÍÑ¡Ôñ²»Í¬µÄÊä³öÖµ)*/
+    /*è¾“å‡ºé‡Uè¯­è¨€å€¼ç‰¹å¾ç‚¹(æ ¹æ®èµ›é“ç±»åž‹é€‰æ‹©ä¸åŒçš„è¾“å‡ºå€¼)*/
     //float UFF[7]={ 0.6314, 0.9758, 1.3776, 1.8368, 2.3534, 2.9174, 3.6326 };
 	float UFF[7];
 	uint8_t i2;
@@ -49,13 +49,13 @@ float Fuzzy_P(float E,float EC)
         { 0 , 1 , 2 , 3 , 4 , 5 , 6},//6
     };
 
-    float U=0;  /*Æ«²î,Æ«²îÎ¢·ÖÒÔ¼°Êä³öÖµµÄ¾«È·Á¿*/
+    float U=0;  /*åå·®,åå·®å¾®åˆ†ä»¥åŠè¾“å‡ºå€¼çš„ç²¾ç¡®é‡*/
     float PF[2]={0},DF[2]={0},UF[4]={0};
-    /*Æ«²î,Æ«²îÎ¢·ÖÒÔ¼°Êä³öÖµµÄÁ¥Êô¶È*/
+    /*åå·®,åå·®å¾®åˆ†ä»¥åŠè¾“å‡ºå€¼çš„éš¶å±žåº¦*/
     int Pn=0,Dn=0,Un[4]={0};
     float t1=0,t2=0,t3=0,t4=0,temp1=0,temp2=0;
-    /*Á¥Êô¶ÈµÄÈ·¶¨*/
-    /*¸ù¾ÝPDµÄÖ¸¶¨ÓïÑÔÖµ»ñµÃÓÐÐ§Á¥Êô¶È*/
+    /*éš¶å±žåº¦çš„ç¡®å®š*/
+    /*æ ¹æ®PDçš„æŒ‡å®šè¯­è¨€å€¼èŽ·å¾—æœ‰æ•ˆéš¶å±žåº¦*/
     if(E>EFF[0] && E<EFF[6])
     {
         if(E<=EFF[1])
@@ -103,7 +103,7 @@ float Fuzzy_P(float E,float EC)
 
     PF[1]=1-PF[0];
 
-    //ÅÐ¶ÏDµÄÁ¥Êô¶È
+    //åˆ¤æ–­Dçš„éš¶å±žåº¦
     if(EC>DFF[0]&&EC<DFF[6])
     {
         if(EC<=DFF[1])
@@ -137,7 +137,7 @@ float Fuzzy_P(float E,float EC)
             DF[0]=(DFF[6]-EC)/(DFF[6]-DFF[5]);
         }
     }
-    //²»ÔÚ¸ø¶¨µÄÇø¼äÄÚ
+    //ä¸åœ¨ç»™å®šçš„åŒºé—´å†…
     else if (EC<=DFF[0])
     {
         Dn=-2;
@@ -151,15 +151,15 @@ float Fuzzy_P(float E,float EC)
 
     DF[1]=1-DF[0];
 
-    /*Ê¹ÓÃÎó²î·¶Î§ÓÅ»¯ºóµÄ¹æÔò±írule[7][7]*/
-    /*Êä³öÖµÊ¹ÓÃ13¸öÁ¥Êôº¯Êý,ÖÐÐÄÖµÓÉUFF[7]Ö¸¶¨*/
-    /*Ò»°ã¶¼ÊÇËÄ¸ö¹æÔòÓÐÐ§*/
+    /*ä½¿ç”¨è¯¯å·®èŒƒå›´ä¼˜åŒ–åŽçš„è§„åˆ™è¡¨rule[7][7]*/
+    /*è¾“å‡ºå€¼ä½¿ç”¨13ä¸ªéš¶å±žå‡½æ•°,ä¸­å¿ƒå€¼ç”±UFF[7]æŒ‡å®š*/
+    /*ä¸€èˆ¬éƒ½æ˜¯å››ä¸ªè§„åˆ™æœ‰æ•ˆ*/
     Un[0]=rule[Pn+2][Dn+2];
     Un[1]=rule[Pn+3][Dn+2];
     Un[2]=rule[Pn+2][Dn+3];
     Un[3]=rule[Pn+3][Dn+3];
 
-    if(PF[0]<=DF[0])    //ÇóÐ¡
+    if(PF[0]<=DF[0])    //æ±‚å°
         UF[0]=PF[0];
     else
         UF[0]=DF[0];
@@ -175,7 +175,7 @@ float Fuzzy_P(float E,float EC)
         UF[3]=PF[1];
     else
         UF[3]=DF[1];
-    /*Í¬Á¥Êôº¯ÊýÊä³öÓïÑÔÖµÇó´ó*/
+    /*åŒéš¶å±žå‡½æ•°è¾“å‡ºè¯­è¨€å€¼æ±‚å¤§*/
     if(Un[0]==Un[1])
     {
         if(UF[0]>UF[1])
@@ -223,22 +223,22 @@ float Fuzzy_P(float E,float EC)
     t3=UF[2]*UFF[Un[2]];
     t4=UF[3]*UFF[Un[3]];
     temp1=t1+t2+t3+t4;
-    temp2=UF[0]+UF[1]+UF[2]+UF[3];//Ä£ºýÁ¿Êä³ö
+    temp2=UF[0]+UF[1]+UF[2]+UF[3];//æ¨¡ç³Šé‡è¾“å‡º
     U=temp1/temp2;
     return U;
 }
 
 float Fuzzy_D(float E,float EC)
 {
-    /*ÊäÈëÁ¿PÓïÑÔÖµÌØÕ÷µã*/
+    /*è¾“å…¥é‡Pè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
     float EFF[7]={-100,-66.7,-33.3,0,33.3,66.7,100};
-    /*ÊäÈëÁ¿DÓïÑÔÖµÌØÕ÷µã*/
+    /*è¾“å…¥é‡Dè¯­è¨€å€¼ç‰¹å¾ç‚¹*/
     float DFF[7]={-50,-33.33,-16.6,0,16.6,33.33,50};
 ////	float EFF[7] = {-70, -46.67, -23.33, 0, 23.33, 46.67, 70};
 ////float DFF[7] = {-35, -23.33, -11.67, 0, 11.67, 23.33, 35}; 
 //	float EFF[7] = {-40, -30, -13.33, 0, 13.33, 30, 40};
 //	float DFF[7] = {-20, -15, -6.67, 0, 6.67, 15, 20};
-    /*Êä³öÁ¿UÓïÑÔÖµÌØÕ÷µã(¸ù¾ÝÈüµÀÀàÐÍÑ¡Ôñ²»Í¬µÄÊä³öÖµ)*/
+    /*è¾“å‡ºé‡Uè¯­è¨€å€¼ç‰¹å¾ç‚¹(æ ¹æ®èµ›é“ç±»åž‹é€‰æ‹©ä¸åŒçš„è¾“å‡ºå€¼)*/
     //float UFF[7]={0.35,0.55,0.89,1.32,1.67,2.39,3.14};
 	float UFF[7];
     uint8_t i=0;
@@ -257,13 +257,13 @@ float Fuzzy_D(float E,float EC)
         { 6 , 5 , 4 , 3 , 2 , 1 , 0},//6
     };
 
-    float U=0;  /*Æ«²î,Æ«²îÎ¢·ÖÒÔ¼°Êä³öÖµµÄ¾«È·Á¿*/
+    float U=0;  /*åå·®,åå·®å¾®åˆ†ä»¥åŠè¾“å‡ºå€¼çš„ç²¾ç¡®é‡*/
     float PF[2]={0},DF[2]={0},UF[4]={0};
-    /*Æ«²î,Æ«²îÎ¢·ÖÒÔ¼°Êä³öÖµµÄÁ¥Êô¶È*/
+    /*åå·®,åå·®å¾®åˆ†ä»¥åŠè¾“å‡ºå€¼çš„éš¶å±žåº¦*/
     int Pn=0,Dn=0,Un[4]={0};
     float t1=0,t2=0,t3=0,t4=0,temp1=0,temp2=0;
-    /*Á¥Êô¶ÈµÄÈ·¶¨*/
-    /*¸ù¾ÝPDµÄÖ¸¶¨ÓïÑÔÖµ»ñµÃÓÐÐ§Á¥Êô¶È*/
+    /*éš¶å±žåº¦çš„ç¡®å®š*/
+    /*æ ¹æ®PDçš„æŒ‡å®šè¯­è¨€å€¼èŽ·å¾—æœ‰æ•ˆéš¶å±žåº¦*/
     if(E>EFF[0] && E<EFF[6])
     {
         if(E<=EFF[1])
@@ -312,7 +312,7 @@ float Fuzzy_D(float E,float EC)
     PF[1]=1-PF[0];
 
 
-    //ÅÐ¶ÏDµÄÁ¥Êô¶È
+    //åˆ¤æ–­Dçš„éš¶å±žåº¦
     if(EC>DFF[0]&&EC<DFF[6])
     {
         if(EC<=DFF[1])
@@ -346,7 +346,7 @@ float Fuzzy_D(float E,float EC)
             DF[0]=(DFF[6]-EC)/(DFF[6]-DFF[5]);
         }
     }
-    //²»ÔÚ¸ø¶¨µÄÇø¼äÄÚ
+    //ä¸åœ¨ç»™å®šçš„åŒºé—´å†…
     else if (EC<=DFF[0])
     {
         Dn=-2;
@@ -360,15 +360,15 @@ float Fuzzy_D(float E,float EC)
 
     DF[1]=1-DF[0];
 
-    /*Ê¹ÓÃÎó²î·¶Î§ÓÅ»¯ºóµÄ¹æÔò±írule[7][7]*/
-    /*Êä³öÖµÊ¹ÓÃ13¸öÁ¥Êôº¯Êý,ÖÐÐÄÖµÓÉUFF[7]Ö¸¶¨*/
-    /*Ò»°ã¶¼ÊÇËÄ¸ö¹æÔòÓÐÐ§*/
+    /*ä½¿ç”¨è¯¯å·®èŒƒå›´ä¼˜åŒ–åŽçš„è§„åˆ™è¡¨rule[7][7]*/
+    /*è¾“å‡ºå€¼ä½¿ç”¨13ä¸ªéš¶å±žå‡½æ•°,ä¸­å¿ƒå€¼ç”±UFF[7]æŒ‡å®š*/
+    /*ä¸€èˆ¬éƒ½æ˜¯å››ä¸ªè§„åˆ™æœ‰æ•ˆ*/
     Un[0]=rule[Pn+2][Dn+2];
     Un[1]=rule[Pn+3][Dn+2];
     Un[2]=rule[Pn+2][Dn+3];
     Un[3]=rule[Pn+3][Dn+3];
 
-    if(PF[0]<=DF[0])    //ÇóÐ¡
+    if(PF[0]<=DF[0])    //æ±‚å°
         UF[0]=PF[0];
     else
         UF[0]=DF[0];
@@ -384,7 +384,7 @@ float Fuzzy_D(float E,float EC)
         UF[3]=PF[1];
     else
         UF[3]=DF[1];
-    /*Í¬Á¥Êôº¯ÊýÊä³öÓïÑÔÖµÇó´ó*/
+    /*åŒéš¶å±žå‡½æ•°è¾“å‡ºè¯­è¨€å€¼æ±‚å¤§*/
     if(Un[0]==Un[1])
     {
         if(UF[0]>UF[1])
@@ -432,7 +432,7 @@ float Fuzzy_D(float E,float EC)
     t3=UF[2]*UFF[Un[2]];
     t4=UF[3]*UFF[Un[3]];
     temp1=t1+t2+t3+t4;
-    temp2=UF[0]+UF[1]+UF[2]+UF[3];//Ä£ºýÁ¿Êä³ö
+    temp2=UF[0]+UF[1]+UF[2]+UF[3];//æ¨¡ç³Šé‡è¾“å‡º
     U=temp1/temp2;
     return U;
 }
@@ -470,62 +470,60 @@ void ALL_PID_Init(void)
 
 
 /**
--- @brief     Î»ÖÃÊ½PID³õÊ¼»¯
--- @param     Pid_TypeDef *PID PID½á¹¹Ìå
--- @param     float Kp Éè¶¨µÄKp
--- @param     float Ki Éè¶¨µÄKi
--- @param     float Kd Éè¶¨µÄKd
--- @param     float outPutMin ÏÞ·ù
--- @param     float outPutMax ÏÞ·ù
+-- @brief     ä½ç½®å¼PIDåˆå§‹åŒ–
+-- @param     Pid_TypeDef *PID PIDç»“æž„ä½“
+-- @param     float Kp è®¾å®šçš„Kp
+-- @param     float Ki è®¾å®šçš„Ki
+-- @param     float Kd è®¾å®šçš„Kd
+-- @param     float outPutMin é™å¹…
+-- @param     float outPutMax é™å¹…
 **/
 void PID_Init(Pid_TypeDef *PID, float Kp, float Ki, float Kd, float OutputMax, float OutputMin)
 {
     PID -> Kp = Kp;
     PID -> Ki = Ki;
     PID -> Kd = Kd;
-    PID -> previousError = 0;
+    PID_Reset(PID);
     PID -> OutputMin = OutputMin;
     PID -> OutputMax = OutputMax;
 }
 
-/**
--- @brief     Î»ÖÃÊ½PID»ñÈ¡Öµ
--- @param     Pid_TypeDef *PID PID½á¹¹Ìå
--- @param     float error Îó²îÖµ
--- @return    float outPut Êä³ö
-**/
+/* ä¸¢å¤±ç›®æ ‡æˆ–åé¦ˆæ—¶æ¸…é™¤ä¸¤æ¬¡é‡‡æ ·ä¹‹é—´çš„è®°å¿†ï¼Œä¿ç•™æ ‡å®šå¥½çš„å¢žç›Šå’Œè¾“å‡ºèŒƒå›´ã€‚ */
+void PID_Reset(Pid_TypeDef *PID)
+{
+    PID->previousError = 0.0f;
+    PID->I_Out = 0.0f;
+    PID->Output = 0.0f;
+}
+
 float Get_PID_Value(Pid_TypeDef *PID, float error)
 {
-    float P = 0.0f, D=0.0f;
-    static float I=0.0f;
-
-    P = error;
-    PID->I_Out = PID->I_Out + error;
-    D = error - PID->previousError;
-
-    PID->Output = PID->Kp * P+ PID->Ki * PID->I_Out+ PID->Kd * D;
+    float change = error - PID->previousError;
     PID->previousError = error;
-
-    if(PID->Output > PID->OutputMax)
-    {
-        PID->Output = PID->OutputMax;
+    /* å…ˆæŒ‰åŽŸæœ‰ç´¯è®¡èŒƒå›´é™å¹…ï¼Œå†è®¡ç®—æœ¬å‘¨æœŸçš„è¾“å‡ºã€‚ */
+    PID->I_Out += error;
+    if (PID->I_Out > 3000.0f) {
+        PID->I_Out = 3000.0f;
+    } else if (PID->I_Out < -3000.0f) {
+        PID->I_Out = -3000.0f;
     }
-    else if(PID->Output < PID->OutputMin)
-    {
+    PID->Output = PID->Kp * error + PID->Ki * PID->I_Out + PID->Kd * change;
+    if (PID->Output > PID->OutputMax) {
+        PID->Output = PID->OutputMax;
+    } else if (PID->Output < PID->OutputMin) {
         PID->Output = PID->OutputMin;
     }
-
     return PID->Output;
 }
 
 /**
--- @brief     ÔöÁ¿Ê½PID³õÊ¼»¯
--- @param     Incremental_PID_TypeDef *PID  PID½á¹¹Ìå
--- @param     float Kp Éè¶¨µÄKp
--- @param     float Ki Éè¶¨µÄKi
--- @param     float Kd Éè¶¨µÄKd
--- @param     float outPutMin ÏÞ·ù
--- @param     float outPutMax ÏÞ·ù
+-- @brief     å¢žé‡å¼PIDåˆå§‹åŒ–
+-- @param     Incremental_PID_TypeDef *PID  PIDç»“æž„ä½“
+-- @param     float Kp è®¾å®šçš„Kp
+-- @param     float Ki è®¾å®šçš„Ki
+-- @param     float Kd è®¾å®šçš„Kd
+-- @param     float outPutMin é™å¹…
+-- @param     float outPutMax é™å¹…
 **/
 void Incremental_PID_Init(Incremental_PID_TypeDef *PID, float Kp, float Ki, float Kd, float Out_Put_Max, float Out_Put_Min)
 {
@@ -535,25 +533,26 @@ void Incremental_PID_Init(Incremental_PID_TypeDef *PID, float Kp, float Ki, floa
     PID -> Error = 0;
     PID -> Error_Last = 0;
     PID -> Error_Pre = 0;
+    PID -> Output = 0.0f;
     PID -> Out_Put_Min = Out_Put_Min;
     PID -> Out_Put_Max = Out_Put_Max;
 }
 
 /**
--- @brief     ÔöÁ¿Ê½PID»ñÈ¡Öµ
--- @param     Incremental_PID_TypeDef *PID PID½á¹¹Ìå
--- @param     float Target_Value Ä¿±êÖµ
--- @param     float Error Îó²î
--- @return    float Output Êä³ö
+-- @brief     å¢žé‡å¼PIDèŽ·å–å€¼
+-- @param     Incremental_PID_TypeDef *PID PIDç»“æž„ä½“
+-- @param     float Target_Value ç›®æ ‡å€¼
+-- @param     float Error è¯¯å·®
+-- @return    float Output è¾“å‡º
 **/
 float Get_Incremental_PID_Value(Incremental_PID_TypeDef *PID, float Error)
 {
     float P = 0.0f, I = 0.0f, D = 0.0f;
-    static float Increment = 0;  // ÔöÁ¿
+    static float Increment = 0;  // å¢žé‡
 
-    PID -> Error = Error;  // »ñÈ¡Îó²î
+    PID -> Error = Error;  // èŽ·å–è¯¯å·®
 
-    P = PID -> Error - PID -> Error_Last;  // µ±Ç°Îó²î-ÉÏÒ»´ÎÎó²î
+    P = PID -> Error - PID -> Error_Last;  // å½“å‰è¯¯å·®-ä¸Šä¸€æ¬¡è¯¯å·®
     I = PID -> Error;
     D = PID -> Error - 2*PID->Error_Last + PID->Error_Pre;
 
@@ -564,7 +563,7 @@ float Get_Incremental_PID_Value(Incremental_PID_TypeDef *PID, float Error)
 
     PID -> Output = PID->Output + Increment;
 
-    // ÏÞ·ù
+    // é™å¹…
     if(PID -> Output > PID -> Out_Put_Max)
     {
         PID -> Output = PID -> Out_Put_Max;

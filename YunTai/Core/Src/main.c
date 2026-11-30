@@ -31,29 +31,19 @@
 #include "bsp_fdcan.h"
 #include "dm_motor_ctrl.h"
 #include "my_motor.h"
-#include "lcd.h"
 #include "usb_serial.h"
 #include "PID.h"
-#include "BMI088_driver.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-#define PI 3.14159265358979323846
-#define RADIUS 200
-#define NUM_POINTS 200
 
-float tar_x_speed = 0.0,tar_y_speed= 0.0;
-
-
-
-float x[NUM_POINTS], y[NUM_POINTS];  // �洢���������
-uint16_t i,times;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* 任一数据源连续 250 ms 没有新帧，就不能继续用旧数据驱动对应轴。 */
+#define CONTROL_TIMEOUT_MS 250U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -70,48 +60,50 @@ uint16_t i,times;
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-bmi088_real_data_t imu;
-uint8_t imu_delay;
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static float axis_command(motor_t *axis, Pid_TypeDef *pid, int16_t error, uint32_t now)
+{
+    /* CAN 接收和 TIM3 使用相同的抢占优先级。位置与时间戳来自同一帧。
+       无符号减法允许毫秒计数回绕。过期后须等新反馈才能重新置位。 */
+    if (axis->para.feedback_valid && now - axis->para.received_tick >= CONTROL_TIMEOUT_MS) {
+        axis->para.feedback_valid = 0;
+    }
+    if (!coord.valid || !axis->para.feedback_valid || axis->tmp.read_flag != 0) {
+        PID_Reset(pid);
+        return 0.0f;
+    }
+    /* 相机偏差以像素为单位，负号沿用现有两轴的安装方向。 */
+    return -Get_PID_Value(pid, error);
+}
+
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-  /* USER CODE BEGIN Callback 0 */
-	if (htim->Instance == TIM3) {
-//		motor_1_limilt();
-//		motor_2_limilt();
-		
-	
-		Serial_Logic();  //������������
-//		get_x_y_error();
-//		fuzzy_pid_x();		//����pid����
-//		
-			tar_x_speed = -Get_PID_Value(&x_pid,coord.x );	//Ŀ���ٶȼ���
-			tar_y_speed = -Get_PID_Value(&y_pid,coord.y);
-//		
-		if(x_pid.I_Out<= -3000) x_pid.I_Out = -3000;			//�����޷�
-		else if(x_pid.I_Out>= 3000) x_pid.I_Out = 3000;
-		
-		if(y_pid.I_Out<= -3000) y_pid.I_Out = -3000;
-		else if(y_pid.I_Out>= 3000) y_pid.I_Out = 3000;
-//		
-		motor[Motor1].ctrl.vel_set = tar_x_speed;				//д��Ŀ���ٶ�
-		motor[Motor2].ctrl.vel_set = tar_y_speed;
-//		
-		read_all_motor_data(&motor[Motor1]);							//��ȡ�������
-		read_all_motor_data(&motor[Motor2]);
-//		
-		motor_1_speed_limilt();		//x������λ					
-		motor_2_speed_limilt();
-//		
-		if(motor[Motor1].tmp.read_flag == 0)						//���Ϳ���ָ��
-			dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
-		if(motor[Motor2].tmp.read_flag == 0)
-			dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
-	}
+    if (htim->Instance != TIM3) {
+        return;
+    }
+    Serial_Logic();
+    uint32_t now = HAL_GetTick();
+    if (coord.valid && now - coord.received_tick >= CONTROL_TIMEOUT_MS) {
+        coord.valid = 0;
+    }
+
+    motor[Motor1].ctrl.vel_set = axis_command(&motor[Motor1], &x_pid, coord.x, now);
+    motor[Motor2].ctrl.vel_set = axis_command(&motor[Motor2], &y_pid, coord.y, now);
+    /* 只阻止继续越界的方向，允许电机从限位处返回。 */
+    motor_1_speed_limilt();
+    motor_2_speed_limilt();
+
+    /* 启动时分帧读取电机参数。读完后持续发送速度，包括等待反馈时的零速。 */
+    for (unsigned int i = Motor1; i <= Motor2; ++i) {
+        read_all_motor_data(&motor[i]);
+        if (motor[i].tmp.read_flag == 0) {
+            dm_motor_ctrl_send(&hfdcan1, &motor[i]);
+        }
+    }
 }
 /* USER CODE END 0 */
 
@@ -153,47 +145,31 @@ int main(void)
   MX_SPI2_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
-	power(1);  								//����5V
-	HAL_Delay(1000); 
-	
-		
-	bsp_fdcan_set_baud(&hfdcan1, CAN_CLASS, CAN_BR_1M);
-	bsp_can_init();
-	dm_motor_init();
-	HAL_Delay(10);
-		
-//	LCD_Init(); 
-//	LCD_Fill(0, 0, LCD_W, LCD_H, BLACK);	
-		ALL_PID_Init();
-		HAL_Delay(10);
+  /* 接通板载 5 V 电源，待外设上电后再配置 CAN 和电机。 */
+  power(1);
+  HAL_Delay(1000);
+  bsp_fdcan_set_baud(&hfdcan1, CAN_CLASS, CAN_BR_1M);
+  bsp_can_init();
+  dm_motor_init();
+  HAL_Delay(10);
+  ALL_PID_Init();
+  HAL_Delay(10);
 
-	write_motor_data(motor[Motor1].id, 10, spd_mode, 0, 0, 0);  		//��ʼ�����
-	HAL_Delay(100);
-	save_motor_data(motor[Motor1].id, 10);    
-	HAL_Delay(100);
-	write_motor_data(motor[Motor2].id, 10, spd_mode, 0, 0, 0); 
-	HAL_Delay(100);
-	save_motor_data(motor[Motor2].id, 10);   
-	HAL_Delay(100);
-		
-//		save_pos_zero(&hfdcan1, motor[Motor1].id,SPD_MODE);	//���������
-//		HAL_Delay(100);
-//		save_pos_zero(&hfdcan1, motor[Motor2].id,SPD_MODE);
-//		HAL_Delay(100);
+  /* 按原有上电顺序为两台电机写入并保存速度模式。 */
+  for (unsigned int i = Motor1; i <= Motor2; ++i) {
+      write_motor_data(motor[i].id, RID_CMODE, spd_mode, 0, 0, 0);
+      HAL_Delay(100);
+      save_motor_data(motor[i].id, RID_CMODE);
+      HAL_Delay(100);
+  }
+  dm_motor_enable(&hfdcan1, &motor[Motor1]);
+  dm_motor_enable(&hfdcan1, &motor[Motor2]);
+  HAL_Delay(1000);
 
-	dm_motor_enable(&hfdcan1, &motor[Motor1]);     //ʹ��
-	dm_motor_enable(&hfdcan1, &motor[Motor2]); 
-		HAL_Delay(1000);
-
-	HAL_TIM_Base_Start_IT(&htim3); 
-	HAL_Delay(100);
-
-//	while(BMI088_init()){;}
-  // UART-based receive removed; use USB_DataReceived(...) from USB CDC receive callback
-
-	
-//	read_all_motor_data(&motor[Motor1]);
-
+  /* USB CDC 回调接收视觉数据，TIM3 定时检查数据并更新两轴速度。 */
+  if (HAL_TIM_Base_Start_IT(&htim3) != HAL_OK) {
+      Error_Handler();
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -203,9 +179,6 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-		
-
-//		LCD_ShowFloatNum(30, 90, imu.gyro[0], 3, 3, BRRED, BLACK, 24);
   }
   /* USER CODE END 3 */
 }

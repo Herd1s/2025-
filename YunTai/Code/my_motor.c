@@ -28,26 +28,22 @@ void motor_2_limilt(void)
     }
 }
 
-void motor_1_speed_limilt(void)  //x
+/* 限位角度均为弧度。触及边界时只允许向行程内部运动。 */
+void motor_1_speed_limilt(void)
 {
-	if(motor[Motor1].para.pos > 1.57 && motor[Motor1].ctrl.vel_set >0)   //��λΪ ����  = �Ƕ� / 360 * pi  //eg: 180/360*3.14 = 1.57
-    {
-        motor[Motor1].ctrl.vel_set = 0;
-    }else if(motor[Motor1].para.pos < -1.57&& motor[Motor1].ctrl.vel_set <0)
-    {
-        motor[Motor1].ctrl.vel_set = 0;
+    motor_t *axis = &motor[Motor1];
+    if ((axis->para.pos >= 1.57f && axis->ctrl.vel_set > 0.0f) ||
+        (axis->para.pos <= -1.57f && axis->ctrl.vel_set < 0.0f)) {
+        axis->ctrl.vel_set = 0.0f;
     }
 }
 
-void motor_2_speed_limilt(void) //y
+void motor_2_speed_limilt(void)
 {
-    if(motor[Motor2].para.pos > 1.2&& motor[Motor2].ctrl.vel_set >0)
-    {
-        motor[Motor2].ctrl.vel_set = 0;
-    }
-    else if(motor[Motor2].para.pos < -1&&motor[Motor2].ctrl.vel_set <0)
-    {
-        motor[Motor2].ctrl.vel_set = 0;
+    motor_t *axis = &motor[Motor2];
+    if ((axis->para.pos >= 1.2f && axis->ctrl.vel_set > 0.0f) ||
+        (axis->para.pos <= -1.0f && axis->ctrl.vel_set < 0.0f)) {
+        axis->ctrl.vel_set = 0.0f;
     }
 }
 

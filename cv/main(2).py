@@ -3,15 +3,11 @@
 使用OpenCV进行图像处理，通过卡尔曼滤波器预测小球位置，
 并通过串口发送误差值用于控制云台跟踪小球
 """
-# 导入所需的库
-# cv2: OpenCV库，用于图像处理
-# numpy: 数值计算库，用于矩阵运算
-# serial: 串口通信库
-# time: 时间处理库
+import argparse
+import time
+
 import cv2
 import numpy as np
-import serial
-import time
 
 
 class RedBallTracker:
@@ -245,36 +241,26 @@ class RedBallTracker:
         print("-" * 40)  # 打印分隔线
 
 
-def uart_send(uart,bullseye, error_x, error_y):
-    """
-    通过串口发送误差值
-    参数: 
-        bullseye - 小球位置
-        error_x - X轴误差
-        error_y - Y轴误差
-    """
-    # x, y = bullseye  # 解包小球位置坐标
-    # # 构造数据包(注释掉的原代码)
-    # # data = struct.pack(">BHHB", 0xFE, x, y, 0xFD)
-    # # 构造包含误差值的字符串并编码为字节
-    # data = (f"({error_x},{error_y})").encode('utf-8')
-    # print(f"发送数据: {data.decode('utf-8')}")  # 打印发送的数据
-    # uart.write(data)  # 发送数据到串口(注释掉)
-    if bullseye is not None:
-        x,y = bullseye
-        data = (f"({error_x},{error_y})").encode('utf-8')
-        print(f"发送数据: {data.decode('utf-8')}")
-        uart.write(data)
+def uart_send(uart, bullseye, error_x, error_y):
+    """发送实测偏差。没有观测值时发停止帧，(0,0) 专用于小球恰好居中。"""
+    if uart is None:
+        return
+    data = b"(STOP)" if bullseye is None else f"({error_x},{error_y})".encode("ascii")
+    if uart.write(data) != len(data):
+        raise OSError("串口帧未完整写入")
 
-def calculate_fps(prev_time):
-    """
-    计算帧率
-    参数: prev_time - 上一帧的时间戳
-    返回: 帧率和当前时间戳
-    """
-    current_time = time.time()  # 获取当前时间戳
-    fps = 1 / (current_time - prev_time)  # 计算帧率
-    return fps, current_time  # 返回帧率和当前时间
+
+def close_serial(uart):
+    """拔线后停止帧可能无法送达，此时由控制板的数据超时接管。"""
+    try:
+        uart_send(uart, None, 0, 0)
+    except OSError as exc:
+        print(f"停止帧发送失败：{exc}")
+    try:
+        uart.close()
+    except OSError as exc:
+        print(f"关闭串口失败：{exc}")
+
 
 def draw_fps(frame, fps):
     """
@@ -287,117 +273,79 @@ def draw_fps(frame, fps):
     cv2.putText(frame, f"FPS: {fps:.1f}", 
                (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
-def main(quality='超清'):
-    """主函数，程序入口点
-    参数: quality - 图像质量，可选值: '原画', '超清', '高清'"""
-    # 创建跟踪器实例
+def main(quality="超清", camera=0, port="COM6"):
+    """读取摄像头并更新预览。port 为 None 时仅显示画面。"""
     tracker = RedBallTracker()
-    
-    # 打开摄像头设备(默认设备0)
-    cap = cv2.VideoCapture(0)
-    
-    # 根据选择的画质设置分辨率
-    if quality == '原画':
-        # 原画质量：保持默认分辨率
-        pass
-    elif quality == '超清':
-        # 超清质量：1280x720
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-    elif quality == '高清':
-        # 高清质量：640x480
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-    
-    # 检查摄像头是否成功打开
-    if not cap.isOpened():
-        print("无法打开摄像头")  # 打印错误信息
-        return  # 退出程序
-    
-    # 初始化串口（注释掉，需要时取消注释并设置正确的串口号）
+    cap = cv2.VideoCapture(camera)
+    uart = None
     try:
-        uart = serial.Serial('COM6', 115200, timeout=1)  # 根据实际情况修改串口号
-        print("串口初始化成功")
-    except Exception as e:
-        print(f"串口初始化失败: {e}")
-        uart = None
-    
-    print("开始检测红色小球...")  # 打印程序启动信息
-    print("按 'q' 键退出")      # 打印退出提示
-   
-    # 帧率计算相关变量
-    prev_time = time.time()  # 记录初始时间
-    fps = 0                  # 初始化帧率
-    
-    # 主循环，持续处理视频帧
-    while True:
-        # 读取视频帧
-        ret, frame = cap.read()
-        # 检查是否成功读取帧
-        if not ret:
-            print("无法读取帧")  # 打印错误信息
-            break            # 退出循环
-        
-        # 计算帧率
-        fps, prev_time = calculate_fps(prev_time)
-        
-        # 寻找红色小球
-        ball_pos, contour, area = tracker.find_red_ball(frame)  # 修改为解包3个值
-        
-        # 更新跟踪器的轮廓大小和面积
-        if area > 0:
-            tracker.contour_area = area
-        
-        # 更新卡尔曼滤波器
-        tracker.update_kalman_filter(ball_pos)
-        
-        # 计算误差
-        error = tracker.calculate_error(frame.shape)
-        
-        # 在图像上绘制位置和连接线
-        tracker.draw_positions(frame)
-        tracker.draw_center_line(frame)
-        
-        # 绘制帧率
-        draw_fps(frame, fps)
-        
-        # 打印位置坐标和误差
-        tracker.print_positions()
-        uart_send(uart,ball_pos, tracker.error_x, tracker.error_y)
-        # 如果检测到小球，发送串口数据
-        # if ball_pos is not None and error is not None:
-        #     uart_send(ball_pos, tracker.error_x, tracker.error_y)
-        
-        # # 如果检测到小球，绘制轮廓
-        # if contour is not None:
-        #     cv2.drawContours(frame, [contour], -1, (0, 255, 255), 2)  # 绘制黄色轮廓
-        
-        # 显示结果图像
-        cv2.imshow('Red Ball Tracking', frame)
-        
-        # 按 'q' 键退出程序
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break  # 退出循环
-    
-    # 释放资源
-    cap.release()              # 释放摄像头
-    cv2.destroyAllWindows()    # 关闭所有OpenCV窗口
-    # if uart is not None:
-    #     uart.close()        # 关闭串口(注释掉)
+        if not cap.isOpened():
+            print(f"无法打开摄像头 {camera}")
+            return 1
+        sizes = {"高清": (640, 480), "超清": (1280, 720)}
+        if quality in sizes:
+            width, height = sizes[quality]
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+
+        if port is not None:
+            try:
+                import serial
+                uart = serial.Serial(port, 115200, timeout=1, write_timeout=0.2)
+            except (ImportError, OSError) as exc:
+                print(f"串口 {port} 不可用，仅显示画面：{exc}")
+
+        print(f"使用{quality}画质，按 q 退出。")
+        previous_time = time.perf_counter()
+        stop_sent = False
+        while True:
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                print(f"摄像头 {camera} 读帧失败")
+                return 1
+
+            ball, _, area = tracker.find_red_ball(frame)
+            if area > 0:
+                tracker.contour_area = area
+            tracker.update_kalman_filter(ball)
+            tracker.calculate_error(frame.shape)
+
+            # 预测位置只用于显示。首次无球或刚丢球时通知控制板进入零速等待。
+            if uart is not None and (ball is not None or not stop_sent):
+                try:
+                    uart_send(uart, ball, tracker.error_x, tracker.error_y)
+                    stop_sent = ball is None
+                except OSError as exc:
+                    print(f"串口通信中断，仅显示画面：{exc}")
+                    close_serial(uart)
+                    uart = None
+
+            tracker.draw_positions(frame)
+            tracker.draw_center_line(frame)
+            now = time.perf_counter()
+            elapsed = now - previous_time
+            draw_fps(frame, 1 / elapsed if elapsed > 0 else 0)
+            previous_time = now
+            tracker.print_positions()
+            cv2.imshow("Red Ball Tracking", frame)
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                return 0
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if uart is not None:
+            close_serial(uart)
+        cap.release()
+        cv2.destroyAllWindows()
 
 
-# 程序入口点判断
-if __name__ == '__main__':
-    import sys
-    
-    # 获取命令行参数
-    if len(sys.argv) > 1:
-        quality = sys.argv[1]
-        if quality not in ['原画', '超清', '高清']:
-            print("图像质量参数错误，请选择: 原画、超清、高清")
-            sys.exit(1)
-    else:
-        quality = '超清'  # 默认画质
-    
-    print(f"使用图像质量: {quality}")
-    main(quality)  # 调用主函数
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="红色小球跟踪云台")
+    parser.add_argument("quality", nargs="?", choices=("原画", "超清", "高清"), default="超清",
+                        help="画质，默认超清")
+    parser.add_argument("--camera", type=int, default=0, help="摄像头编号，默认 0")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--port", default="COM6", help="控制板 USB 虚拟串口，默认 COM6")
+    mode.add_argument("--no-serial", action="store_true", help="仅显示摄像头画面")
+    args = parser.parse_args()
+    raise SystemExit(main(args.quality, args.camera, None if args.no_serial else args.port))
